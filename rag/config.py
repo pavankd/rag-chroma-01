@@ -19,6 +19,8 @@ class Settings:
     top_k: int = 4
     chroma_persist_dir: str = "chroma_db"
     collection_name: str = "documents"
+    upload_dir: str = "uploads"
+    max_upload_mb: int = 20
 
     @classmethod
     def from_env(cls, **overrides) -> "Settings":
@@ -36,6 +38,8 @@ class Settings:
             "top_k": int(os.getenv("TOP_K", cls.top_k)),
             "chroma_persist_dir": os.getenv("CHROMA_PERSIST_DIR", cls.chroma_persist_dir),
             "collection_name": os.getenv("CHROMA_COLLECTION", cls.collection_name),
+            "upload_dir": os.getenv("UPLOAD_DIR", cls.upload_dir),
+            "max_upload_mb": int(os.getenv("MAX_UPLOAD_MB", cls.max_upload_mb)),
         }
         values.update({k: v for k, v in overrides.items() if v is not None})
         return cls(**values)

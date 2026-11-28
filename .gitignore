@@ -12,3 +12,5 @@ wheels/
 .vscode
 # Local vector store
 chroma_db/
+# Files uploaded through the API
+uploads/

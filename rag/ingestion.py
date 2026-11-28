@@ -20,6 +20,8 @@ logger = logging.getLogger(__name__)
 # pypdf emits noisy font-parsing warnings for many real-world PDFs; they are harmless here.
 logging.getLogger("pypdf").setLevel(logging.ERROR)
 
+SUPPORTED_EXTENSIONS = frozenset({".pdf", ".txt", ".md", ".csv"})
+
 # DirectoryLoader takes a single loader class per call, so each file family gets its own
 # DirectoryLoader. Globs cover upper-case extensions too (Path.glob is case-sensitive on Linux).
 LOADER_SPECS = [
