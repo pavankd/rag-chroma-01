@@ -2,7 +2,7 @@
 
 import hashlib
 import logging
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -110,11 +110,34 @@ class RAGPipeline:
         if ids:
             self.vectorstore.delete(ids=ids)
 
-    def ask(self, question: str) -> Answer:
-        results = retrieve(self.vectorstore, question, self.settings.top_k)
-        docs = [doc for doc, _ in results]
-        text = self.generator.answer(question, docs, history=self.history)
+    def indexed_sources(self) -> dict[str, int]:
+        """Map each indexed source file to its number of chunks."""
+        metadatas = self.vectorstore.get(include=["metadatas"])["metadatas"]
+        counts = Counter(meta.get("source") for meta in metadatas)
+        return {source: n for source, n in counts.items() if source}
 
-        self.history.extend([HumanMessage(question), AIMessage(text)])
-        self.history = self.history[-2 * MAX_HISTORY_TURNS :]
+    def ask(
+        self,
+        question: str,
+        history: list[BaseMessage] | None = None,
+        sources: list[str] | None = None,
+    ) -> Answer:
+        """Answer `question` from the store.
+
+        With `history=None` the pipeline's own chat history is used and updated (CLI use).
+        Passing an explicit list answers statelessly: the list is used as-is and nothing is
+        stored (API use, where each client keeps its own conversation).
+
+        `sources` limits retrieval to those source paths; None searches everything.
+        """
+        stateful = history is None
+        turns = self.history if stateful else history
+
+        results = retrieve(self.vectorstore, question, self.settings.top_k, sources)
+        docs = [doc for doc, _ in results]
+        text = self.generator.answer(question, docs, history=turns)
+
+        if stateful:
+            self.history.extend([HumanMessage(question), AIMessage(text)])
+            self.history = self.history[-2 * MAX_HISTORY_TURNS :]
         return Answer(text=text, sources=results)
